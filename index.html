@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="হিসাব খাতা">
+<meta name="mobile-web-app-capable" content="yes">
+<title>হিসাব খাতা</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --card: #16213e;
+    --card2: #1b1f3a;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --green: #00d4aa;
+    --orange: #ff9f43;
+    --blue: #54a0ff;
+    --purple: #a55eea;
+    --text: #e8eaf6;
+    --text2: #9fa8da;
+    --border: rgba(255,255,255,0.08);
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --income: #00d4aa;
+    --expense: #ff6b6b;
+    --header-h: 56px;
+    --nav-h: 64px;
+  }
+  .light-mode {
+    --bg: #f0f4ff;
+    --surface: #ffffff;
+    --card: #ffffff;
+    --card2: #f5f7ff;
+    --text: #1a1a3e;
+    --text2: #555580;
+    --border: rgba(0,0,0,0.08);
+    --shadow: 0 4px 20px rgba(0,0,0,0.1);
+    --accent2: #dde4ff;
+    --card: #ffffff;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:var(--bg); font-family:'Hind Siliguri', sans-serif; color:var(--text); }
+
+  /* ===== HEADER ===== */
+  #app-header {
+    position:fixed; top:0; left:0; right:0; height:var(--header-h);
+    background:var(--surface); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px; z-index:100;
+    backdrop-filter:blur(20px);
+  }
+  .header-left { display:flex; align-items:center; gap:8px; }
+  .header-logo { font-size:22px; }
+  .header-title { font-size:17px; font-weight:700; color:var(--text); }
+  .header-ledger-btn {
+    background:var(--card2); border:1px solid var(--border);
+    color:var(--text2); font-size:12px; padding:4px 10px;
+    border-radius:20px; cursor:pointer; display:flex; align-items:center; gap:4px;
+    font-family:'Hind Siliguri', sans-serif;
+  }
+  .header-actions { display:flex; gap:8px; }
+  .icon-btn {
+    width:36px; height:36px; border-radius:50%; background:var(--card2);
+    border:1px solid var(--border); display:flex; align-items:center;
+    justify-content:center; cursor:pointer; font-size:16px;
+  }
+
+  /* ===== MAIN SCROLL AREA ===== */
+  #main-scroll {
+    position:fixed; top:var(--header-h); left:0; right:0;
+    bottom:var(--nav-h); overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  /* ===== BOTTOM NAV ===== */
+  #bottom-nav {
+    position:fixed; bottom:0; left:0; right:0; height:var(--nav-h);
+    background:var(--surface); border-top:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-around;
+    z-index:100; padding-bottom:env(safe-area-inset-bottom);
+  }
+  .nav-item {
+    flex:1; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:2px; padding:8px 4px;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .nav-item.active .nav-icon { background:var(--accent); }
+  .nav-item.active .nav-label { color:var(--accent); }
+  .nav-icon { font-size:20px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:12px; transition:all 0.2s; }
+  .nav-label { font-size:10px; color:var(--text2); font-weight:500; }
+  .nav-add { width:52px; height:52px; background:var(--accent); border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:26px; color:white; box-shadow:0 4px 20px rgba(233,69,96,0.5); transform:translateY(-4px); cursor:pointer; transition:all 0.2s; }
+  .nav-add:active { transform:translateY(-2px) scale(0.95); }
+
+  /* ===== PAGES ===== */
+  .page { display:none; padding:16px; padding-bottom:8px; }
+  .page.active { display:block; }
+
+  /* ===== SUMMARY CARDS ===== */
+  .balance-card {
+    background:linear-gradient(135deg, #e94560 0%, #a55eea 100%);
+    border-radius:var(--radius); padding:20px; margin-bottom:16px;
+    position:relative; overflow:hidden;
+  }
+  .balance-card::before {
+    content:''; position:absolute; top:-40px; right:-40px;
+    width:120px; height:120px; border-radius:50%;
+    background:rgba(255,255,255,0.1);
+  }
+  .balance-label { font-size:12px; color:rgba(255,255,255,0.8); font-weight:500; }
+  .balance-amount { font-size:32px; font-weight:700; color:white; margin:4px 0 12px; letter-spacing:-1px; }
+  .balance-row { display:flex; gap:16px; }
+  .balance-mini { flex:1; background:rgba(255,255,255,0.15); border-radius:10px; padding:10px; }
+  .balance-mini-label { font-size:10px; color:rgba(255,255,255,0.7); }
+  .balance-mini-val { font-size:15px; font-weight:700; color:white; margin-top:2px; }
+
+  /* ===== MONTH FILTER ===== */
+  .month-bar {
+    display:flex; align-items:center; gap:8px; margin-bottom:14px;
+    background:var(--card); border-radius:var(--radius-sm);
+    padding:8px 12px; border:1px solid var(--border);
+  }
+  .month-bar input[type=month] {
+    flex:1; background:transparent; border:none; color:var(--text);
+    font-family:'Hind Siliguri', sans-serif; font-size:14px;
+    outline:none; cursor:pointer;
+  }
+  .month-reset-btn { font-size:12px; color:var(--text2); cursor:pointer; padding:2px 8px; }
+  .search-bar {
+    display:flex; align-items:center; gap:8px; margin-bottom:14px;
+    background:var(--card); border-radius:var(--radius-sm);
+    padding:10px 14px; border:1px solid var(--border);
+  }
+  .search-bar input { flex:1; background:transparent; border:none; color:var(--text); font-family:'Hind Siliguri', sans-serif; font-size:14px; outline:none; }
+  .search-bar input::placeholder { color:var(--text2); }
+
+  /* ===== TRANSACTIONS ===== */
+  .date-group { margin-bottom:14px; }
+  .date-label {
+    font-size:11px; font-weight:600; color:var(--text2); letter-spacing:0.5px;
+    padding:4px 0 8px; text-transform:uppercase;
+  }
+  .tx-card {
+    background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; gap:12px;
+    cursor:pointer; transition:all 0.15s; active:opacity:0.7;
+  }
+  .tx-card:active { transform:scale(0.98); }
+  .tx-icon { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .tx-icon.income { background:rgba(0,212,170,0.15); }
+  .tx-icon.expense { background:rgba(255,107,107,0.15); }
+  .tx-info { flex:1; min-width:0; }
+  .tx-desc { font-size:14px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tx-cat { font-size:11px; color:var(--text2); margin-top:2px; }
+  .tx-amount { font-size:15px; font-weight:700; }
+  .tx-amount.income { color:var(--income); }
+  .tx-amount.expense { color:var(--expense); }
+  .tx-delete { width:28px; height:28px; display:flex; align-items:center; justify-content:center; color:var(--text2); font-size:14px; flex-shrink:0; }
+  .date-summary {
+    display:flex; justify-content:flex-end; gap:12px; padding:4px 4px 8px;
+    font-size:11px; color:var(--text2);
+  }
+  .empty-state { text-align:center; padding:48px 20px; color:var(--text2); }
+  .empty-state .empty-icon { font-size:48px; margin-bottom:12px; }
+  .empty-state p { font-size:14px; }
+
+  /* ===== ACTION BUTTONS ROW ===== */
+  .action-row { display:flex; gap:8px; margin-bottom:16px; overflow-x:auto; padding-bottom:4px; }
+  .action-btn {
+    flex-shrink:0; padding:8px 14px; border-radius:20px; font-size:12px; font-weight:600;
+    border:1px solid var(--border); background:var(--card2); color:var(--text2);
+    cursor:pointer; font-family:'Hind Siliguri', sans-serif; display:flex; align-items:center; gap:4px;
+    transition:all 0.2s;
+  }
+  .action-btn:active { transform:scale(0.95); }
+  .action-btn.primary { background:var(--accent); border-color:var(--accent); color:white; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200;
+    display:none; align-items:flex-end; justify-content:center;
+    backdrop-filter:blur(4px);
+  }
+  .modal-overlay.open { display:flex; }
+  .modal-sheet {
+    background:var(--surface); border-radius:20px 20px 0 0; width:100%;
+    max-height:90vh; overflow-y:auto; padding:0 0 env(safe-area-inset-bottom);
+    animation:slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes slideUp { from{ transform:translateY(100%); } to{ transform:translateY(0); } }
+  .modal-handle { width:36px; height:4px; background:var(--border); border-radius:2px; margin:12px auto 0; }
+  .modal-title { font-size:17px; font-weight:700; padding:16px 20px 0; }
+  .modal-body { padding:16px 20px 20px; }
+  .form-group { margin-bottom:14px; }
+  .form-label { font-size:12px; color:var(--text2); font-weight:600; margin-bottom:6px; display:block; letter-spacing:0.3px; }
+  .form-input {
+    width:100%; padding:12px 14px; background:var(--card2); border:1px solid var(--border);
+    border-radius:var(--radius-sm); color:var(--text); font-size:15px;
+    font-family:'Hind Siliguri', sans-serif; outline:none; transition:all 0.2s;
+  }
+  .form-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(233,69,96,0.15); }
+  .type-toggle { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .type-btn {
+    padding:12px; border-radius:var(--radius-sm); border:1px solid var(--border);
+    background:var(--card2); color:var(--text2); font-family:'Hind Siliguri', sans-serif;
+    font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; text-align:center;
+  }
+  .type-btn.active.expense { background:rgba(255,107,107,0.2); border-color:#ff6b6b; color:#ff6b6b; }
+  .type-btn.active.income { background:rgba(0,212,170,0.2); border-color:#00d4aa; color:#00d4aa; }
+  .modal-footer { display:flex; gap:10px; padding:0 20px 20px; }
+  .btn-cancel { flex:1; padding:14px; border-radius:var(--radius-sm); background:var(--card2); border:1px solid var(--border); color:var(--text2); font-family:'Hind Siliguri', sans-serif; font-size:15px; font-weight:600; cursor:pointer; }
+  .btn-save { flex:2; padding:14px; border-radius:var(--radius-sm); background:var(--accent); border:none; color:white; font-family:'Hind Siliguri', sans-serif; font-size:15px; font-weight:700; cursor:pointer; transition:all 0.2s; }
+  .btn-save:active { transform:scale(0.97); }
+
+  /* ===== LEDGER DROPDOWN ===== */
+  .ledger-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:150; display:none; }
+  .ledger-overlay.open { display:block; }
+  .ledger-menu { position:fixed; top:56px; left:12px; right:12px; background:var(--surface); border-radius:var(--radius); border:1px solid var(--border); z-index:151; box-shadow:var(--shadow); animation:fadeDown 0.2s ease; max-height:60vh; overflow-y:auto; }
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+  .ledger-item { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; }
+  .ledger-item:last-child { border-bottom:none; }
+  .ledger-item-name { font-size:14px; font-weight:600; }
+  .ledger-item.active .ledger-item-name { color:var(--accent); }
+  .ledger-item-del { width:28px; height:28px; display:flex; align-items:center; justify-content:center; color:var(--expense); font-size:14px; }
+  .ledger-add-row { padding:12px 16px; border-top:1px solid var(--border); }
+  .ledger-add-input { width:100%; padding:10px 14px; background:var(--card2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-size:14px; font-family:'Hind Siliguri', sans-serif; outline:none; }
+
+  /* ===== EXTRA / DEBT / DRAFT PAGES ===== */
+  .section-title { font-size:16px; font-weight:700; margin-bottom:14px; color:var(--text); }
+  .quick-add-row { display:flex; gap:8px; margin-bottom:14px; }
+  .quick-add-row input { flex:1; padding:10px 12px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-size:14px; font-family:'Hind Siliguri', sans-serif; outline:none; }
+  .quick-add-row input:focus { border-color:var(--accent); }
+  .quick-btn { padding:10px 14px; background:var(--accent); border:none; border-radius:var(--radius-sm); color:white; font-size:18px; cursor:pointer; }
+  .list-item { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; }
+  .list-item-info { flex:1; }
+  .list-item-main { font-size:14px; font-weight:600; }
+  .list-item-sub { font-size:11px; color:var(--text2); margin-top:2px; }
+  .list-item-amount { font-size:15px; font-weight:700; color:var(--orange); margin-right:12px; }
+  .list-item-actions { display:flex; gap:6px; }
+  .small-btn { width:28px; height:28px; border-radius:8px; background:var(--card2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:13px; }
+  .total-row { background:var(--card2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; }
+  .total-label { font-size:12px; color:var(--text2); }
+  .total-amount { font-size:18px; font-weight:700; color:var(--accent); }
+
+  /* ===== TABS ===== */
+  .tabs { display:flex; background:var(--card2); border-radius:var(--radius-sm); padding:3px; gap:3px; margin-bottom:16px; }
+  .tab { flex:1; padding:9px; text-align:center; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; color:var(--text2); font-family:'Hind Siliguri', sans-serif; transition:all 0.2s; }
+  .tab.active { background:var(--surface); color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,0.2); }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+
+  /* ===== REMINDER ===== */
+  .reminder-toast {
+    position:fixed; bottom:calc(var(--nav-h) + 12px); left:12px; right:12px;
+    background:linear-gradient(135deg, #e94560, #a55eea);
+    border-radius:var(--radius); padding:16px; z-index:300;
+    box-shadow:0 8px 32px rgba(233,69,96,0.5);
+    display:none; animation:slideUp 0.4s ease;
+  }
+  .reminder-toast.show { display:block; }
+  .reminder-toast-title { font-size:12px; color:rgba(255,255,255,0.8); font-weight:500; }
+  .reminder-toast-msg { font-size:15px; font-weight:700; color:white; margin:6px 0 12px; }
+  .reminder-toast-btns { display:flex; gap:8px; }
+  .toast-btn { flex:1; padding:9px; border-radius:8px; font-family:'Hind Siliguri', sans-serif; font-size:13px; font-weight:700; cursor:pointer; border:none; }
+  .toast-stop { background:rgba(255,255,255,0.2); color:white; }
+  .toast-done { background:white; color:var(--accent); }
+
+  /* ===== BUDGET PAGE ===== */
+  .budget-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:10px; }
+  .budget-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .budget-cat-name { font-size:14px; font-weight:700; }
+  .budget-used { font-size:12px; color:var(--text2); }
+  .budget-bar-bg { height:6px; background:var(--card2); border-radius:3px; overflow:hidden; }
+  .budget-bar-fill { height:100%; border-radius:3px; transition:width 0.4s ease; }
+  .budget-bar-fill.ok { background:var(--green); }
+  .budget-bar-fill.warn { background:var(--orange); }
+  .budget-bar-fill.over { background:var(--expense); }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width:3px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  /* ===== CHIP ===== */
+  .chip { display:inline-flex; align-items:center; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; background:var(--card2); color:var(--text2); border:1px solid var(--border); margin:2px; cursor:pointer; }
+  .chip.active { background:rgba(233,69,96,0.2); border-color:var(--accent); color:var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="app-header">
+  <div class="header-left">
+    <span class="header-logo">📒</span>
+    <div>
+      <div class="header-title">হিসাব খাতা</div>
+    </div>
+  </div>
+  <button class="header-ledger-btn" id="ledger-btn">
+    <span id="header-ledger-name">দৈনন্দিন</span> ▾
+  </button>
+  <div class="header-actions">
+    <div class="icon-btn" id="theme-btn">🌓</div>
+  </div>
+</div>
+
+<!-- LEDGER OVERLAY -->
+<div class="ledger-overlay" id="ledger-overlay"></div>
+<div class="ledger-menu" id="ledger-menu" style="display:none;">
+  <div id="ledger-list-items"></div>
+  <div class="ledger-add-row">
+    <input class="ledger-add-input" id="new-ledger-input" placeholder="+ নতুন খাতার নাম লিখুন">
+  </div>
+</div>
+
+<!-- MAIN SCROLL -->
+<div id="main-scroll">
+
+  <!-- PAGE: HOME -->
+  <div class="page active" id="page-home">
+    <div class="balance-card">
+      <div class="balance-label">মোট ব্যালেন্স</div>
+      <div class="balance-amount" id="balance">₹ 0.00</div>
+      <div class="balance-row">
+        <div class="balance-mini">
+          <div class="balance-mini-label">↑ আয়</div>
+          <div class="balance-mini-val" id="total-income">₹ 0</div>
+        </div>
+        <div class="balance-mini">
+          <div class="balance-mini-label">↓ ব্যয়</div>
+          <div class="balance-mini-val" id="total-expense">₹ 0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="month-bar">
+      <span>📅</span>
+      <input type="month" id="month-filter">
+      <span class="month-reset-btn" id="month-reset">সব দেখুন</span>
+    </div>
+
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" id="search-input" placeholder="সার্চ করুন...">
+    </div>
+
+    <div class="action-row">
+      <div class="action-btn primary" id="btn-export-csv">📥 CSV</div>
+      <div class="action-btn" id="btn-backup">💾 ব্যাকআপ</div>
+      <div class="action-btn" id="btn-restore-trigger">📂 পুনরুদ্ধার</div>
+      <div class="action-btn" id="btn-budget-nav">🎯 বাজেট</div>
+      <div class="action-btn" id="btn-clear-all">🗑️ মুছুন</div>
+    </div>
+    <input type="file" id="backup-file" accept=".json" style="display:none;">
+
+    <div id="tx-list-container">
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">📋</div>
+        <p>এখনো কোনো লেনদেন নেই<br>নিচের + বাটন দিয়ে যোগ করুন</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: EXTRA -->
+  <div class="page" id="page-extra">
+    <div class="section-title">⚡ Extra তালিকা</div>
+    <div class="quick-add-row">
+      <input type="date" id="extra-date" style="width:140px; flex:none;">
+      <input type="number" id="extra-amount" placeholder="পরিমাণ">
+      <button class="quick-btn" id="btn-add-extra">+</button>
+    </div>
+    <div id="extra-list"></div>
+    <div class="total-row">
+      <span class="total-label">মোট Extra</span>
+      <span class="total-amount" id="extra-total">৳ 0</span>
+    </div>
+  </div>
+
+  <!-- PAGE: DEBT -->
+  <div class="page" id="page-debt">
+    <div class="section-title">💰 দেনা-পাওনা</div>
+    <div class="tabs">
+      <div class="tab active" data-tab="debt">🔴 দেনা</div>
+      <div class="tab" data-tab="credit">🟢 পাওনা</div>
+    </div>
+    <div class="tab-content active" id="tab-debt">
+      <div class="quick-add-row">
+        <input type="text" id="debt-name" placeholder="নাম">
+        <input type="number" id="debt-amount" placeholder="টাকা" style="width:100px; flex:none;">
+        <button class="quick-btn" id="btn-add-debt">+</button>
+      </div>
+      <input style="width:100%; padding:10px 12px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-size:13px; font-family:inherit; outline:none; margin-bottom:10px;" type="datetime-local" id="debt-date">
+      <div id="debt-list"></div>
+      <div class="total-row">
+        <span class="total-label">মোট দেনা</span>
+        <span class="total-amount" style="color:var(--expense)" id="debt-total">৳ 0</span>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-credit">
+      <div class="quick-add-row">
+        <input type="text" id="credit-name" placeholder="নাম">
+        <input type="number" id="credit-amount" placeholder="টাকা" style="width:100px; flex:none;">
+        <button class="quick-btn" id="btn-add-credit">+</button>
+      </div>
+      <input style="width:100%; padding:10px 12px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-size:13px; font-family:inherit; outline:none; margin-bottom:10px;" type="datetime-local" id="credit-date">
+      <div id="credit-list"></div>
+      <div class="total-row">
+        <span class="total-label">মোট পাওনা</span>
+        <span class="total-amount" style="color:var(--income)" id="credit-total">৳ 0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: DRAFT -->
+  <div class="page" id="page-draft">
+    <div class="section-title">📝 খসড়া তালিকা</div>
+    <div class="quick-add-row">
+      <input type="text" id="draft-item" placeholder="আইটেম">
+      <input type="number" id="draft-amount" placeholder="টাকা" style="width:100px; flex:none;">
+      <button class="quick-btn" id="btn-add-draft">+</button>
+    </div>
+    <div id="draft-list"></div>
+    <div class="total-row">
+      <span class="total-label">মোট খসড়া</span>
+      <span class="total-amount" id="draft-total">৳ 0</span>
+    </div>
+    <div style="margin-top:12px;">
+      <button onclick="if(confirm('সব মুছবেন?')){draftEntries=[];saveData('draft',draftEntries);renderDraft();}" style="width:100%; padding:12px; background:rgba(255,107,107,0.15); border:1px solid var(--expense); border-radius:var(--radius-sm); color:var(--expense); font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;">🗑️ সব মুছুন</button>
+    </div>
+  </div>
+
+  <!-- PAGE: REMINDER -->
+  <div class="page" id="page-reminder">
+    <div class="section-title">⏰ রিমাইন্ডার</div>
+    <div class="form-group">
+      <label class="form-label">সাবজেক্ট (ভয়েসে বলবে)</label>
+      <input class="form-input" type="text" id="reminder-subject" placeholder="যেমন: ঔষধ খাওয়ার সময়">
+    </div>
+    <div class="form-group">
+      <label class="form-label">তারিখ ও সময়</label>
+      <input class="form-input" type="datetime-local" id="reminder-datetime">
+    </div>
+    <button class="btn-save" id="btn-add-reminder" style="width:100%; margin-bottom:20px;">⏰ রিমাইন্ডার সেট করুন</button>
+    <div id="reminder-list"></div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div id="bottom-nav">
+  <div class="nav-item active" data-page="home">
+    <div class="nav-icon">🏠</div>
+    <div class="nav-label">হোম</div>
+  </div>
+  <div class="nav-item" data-page="extra">
+    <div class="nav-icon">⚡</div>
+    <div class="nav-label">Extra</div>
+  </div>
+  <div class="nav-add" id="nav-add-btn">＋</div>
+  <div class="nav-item" data-page="debt">
+    <div class="nav-icon">💰</div>
+    <div class="nav-label">দেনা</div>
+  </div>
+  <div class="nav-item" data-page="reminder">
+    <div class="nav-icon">⏰</div>
+    <div class="nav-label">অ্যালার্ম</div>
+  </div>
+</div>
+
+<!-- TRANSACTION MODAL -->
+<div class="modal-overlay" id="modal-tx">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="tx-modal-title">নতুন লেনদেন</div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">ধরন</label>
+        <div class="type-toggle">
+          <button class="type-btn expense active" id="type-expense">💸 ব্যয়</button>
+          <button class="type-btn income" id="type-income">💰 আয়</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">পরিমাণ (টাকা)</label>
+        <input class="form-input" type="number" id="tx-amount" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div class="form-group">
+        <label class="form-label">বিবরণ</label>
+        <input class="form-input" type="text" id="tx-desc" placeholder="কিসের জন্য?">
+      </div>
+      <div class="form-group">
+        <label class="form-label">তারিখ</label>
+        <input class="form-input" type="date" id="tx-date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ক্যাটাগরি</label>
+        <div id="cat-chips" style="margin-bottom:8px;"></div>
+        <div style="display:flex; gap:8px;">
+          <select class="form-input" id="tx-category" style="flex:1;"></select>
+          <button onclick="addCustomCat()" style="padding:0 14px; background:var(--accent); border:none; border-radius:var(--radius-sm); color:white; font-size:18px; cursor:pointer;">+</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">নোট (ঐচ্ছিক)</label>
+        <input class="form-input" type="text" id="tx-note" placeholder="অতিরিক্ত তথ্য">
+      </div>
+      <div class="form-group">
+        <label class="form-label">📸 রশিদ ছবি (ঐচ্ছিক)</label>
+        <input class="form-input" type="file" id="tx-image" accept="image/*" style="padding:8px;">
+        <div id="image-preview" style="margin-top:6px;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="btn-cancel-tx">বাতিল</button>
+      <button class="btn-save" id="btn-save-tx">সংরক্ষণ</button>
+    </div>
+  </div>
+</div>
+
+<!-- REMINDER TOAST -->
+<div class="reminder-toast" id="reminder-toast">
+  <div class="reminder-toast-title">⏰ রিমাইন্ডার!</div>
+  <div class="reminder-toast-msg" id="toast-msg"></div>
+  <div class="reminder-toast-btns">
+    <button class="toast-btn toast-stop" id="toast-stop">5 মিনিট পরে</button>
+    <button class="toast-btn toast-done" id="toast-done">✓ Done</button>
+  </div>
+</div>
+
+<script>
+// ========================= DATA =========================
+const KEYS = {
+  ledgers: 'hk_ledgers', current: 'hk_current', tx: 'hk_tx_',
+  budgets: 'hk_budgets', dark: 'hk_dark', extra: 'hk_extra',
+  cats: 'hk_cats', debt: 'hk_debt', draft: 'hk_draft', reminders: 'hk_reminders'
+};
+
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function saveData(key, val) { localStorage.setItem(KEYS[key] || key, JSON.stringify(val)); }
+
+let ledgers = load(KEYS.ledgers, ['দৈনন্দিন', 'বাইক']);
+let currentLedger = load(KEYS.current, 'দৈনন্দিন');
+let allTx = {};
+ledgers.forEach(l => { allTx[l] = load(KEYS.tx + l, []); });
+let transactions = allTx[currentLedger] || [];
+let budgets = load(KEYS.budgets, {});
+let isDark = load(KEYS.dark, true);
+let extraEntries = load(KEYS.extra, []);
+let customCats = load(KEYS.cats, []);
+let debtData = load(KEYS.debt, {debt:[], credit:[]});
+let draftEntries = load(KEYS.draft, []);
+let reminders = load(KEYS.reminders, []);
+
+let editingTxId = null, editingExtraId = null, editingDebtId = null, editingDraftId = null;
+let currentType = 'expense';
+let currentImageData = null;
+let speechInterval = null;
+let wakeLock = null;
+
+const DEFAULT_CATS = ['খাবার','পরিবহন','বাসা ভাড়া','বেতন','চিকিৎসা','শিক্ষা','বিনোদন','অন্যান্য'];
+function getAllCats() { return [...new Set([...DEFAULT_CATS, ...customCats])]; }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2,5); }
+function fmt(n) { return '৳ ' + parseFloat(n||0).toFixed(2); }
+function saveTxData() { allTx[currentLedger]=transactions; localStorage.setItem(KEYS.tx+currentLedger, JSON.stringify(transactions)); }
+
+// ========================= THEME =========================
+function applyTheme() {
+  document.body.classList.toggle('light-mode', !isDark);
+}
+applyTheme();
+document.getElementById('theme-btn').onclick = () => {
+  isDark = !isDark; saveData(KEYS.dark, isDark); applyTheme();
+};
+
+// ========================= LEDGER =========================
+function renderLedgerMenu() {
+  const container = document.getElementById('ledger-list-items');
+  container.innerHTML = ledgers.map(l => `
+    <div class="ledger-item ${l===currentLedger?'active':''}" onclick="switchLedger('${l.replace(/'/g,"\\'")}')">
+      <span class="ledger-item-name">${l}</span>
+      <span class="ledger-item-del" onclick="event.stopPropagation();deleteLedger('${l.replace(/'/g,"\\'")}')">✕</span>
+    </div>
+  `).join('');
+}
+
+function switchLedger(name) {
+  saveTxData();
+  currentLedger = name;
+  if (!allTx[currentLedger]) allTx[currentLedger] = [];
+  transactions = allTx[currentLedger];
+  saveData(KEYS.current, currentLedger);
+  document.getElementById('header-ledger-name').textContent = currentLedger;
+  closeLedgerMenu();
+  renderTxList();
+}
+
+function deleteLedger(name) {
+  if (ledgers.length <= 1) { alert('অন্তত একটি খাতা রাখতে হবে'); return; }
+  if (!confirm(`"${name}" মুছবেন?`)) return;
+  ledgers = ledgers.filter(l => l !== name);
+  delete allTx[name];
+  saveData(KEYS.ledgers, ledgers);
+  if (currentLedger === name) switchLedger(ledgers[0]);
+  else renderLedgerMenu();
+}
+
+function addLedger() {
+  const input = document.getElementById('new-ledger-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (ledgers.includes(name)) { alert('ইতিমধ্যে আছে'); return; }
+  ledgers.push(name);
+  allTx[name] = [];
+  saveData(KEYS.ledgers, ledgers);
+  localStorage.setItem(KEYS.tx + name, '[]');
+  input.value = '';
+  switchLedger(name);
+}
+
+function openLedgerMenu() {
+  renderLedgerMenu();
+  document.getElementById('ledger-menu').style.display = 'block';
+  document.getElementById('ledger-overlay').classList.add('open');
+}
+function closeLedgerMenu() {
+  document.getElementById('ledger-menu').style.display = 'none';
+  document.getElementById('ledger-overlay').classList.remove('open');
+}
+document.getElementById('ledger-btn').onclick = openLedgerMenu;
+document.getElementById('ledger-overlay').onclick = closeLedgerMenu;
+document.getElementById('new-ledger-input').onkeydown = e => { if(e.key==='Enter') addLedger(); };
+document.getElementById('header-ledger-name').textContent = currentLedger;
+
+// ========================= NAVIGATION =========================
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name)?.classList.add('active');
+  document.querySelector(`.nav-item[data-page="${name}"]`)?.classList.add('active');
+
+  if (name === 'home') renderTxList();
+  else if (name === 'extra') { document.getElementById('extra-date').value = new Date().toISOString().split('T')[0]; renderExtra(); }
+  else if (name === 'debt') { renderDebt('debt'); renderDebt('credit'); }
+  else if (name === 'draft') renderDraft();
+  else if (name === 'reminder') renderReminderList();
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.onclick = () => goPage(item.dataset.page);
+});
+document.getElementById('btn-budget-nav').onclick = () => goPage('budget');
+
+// ========================= TRANSACTIONS =========================
+function getFiltered() {
+  let data = [...transactions];
+  const m = document.getElementById('month-filter').value;
+  if (m) data = data.filter(t => t.date.startsWith(m));
+  const s = document.getElementById('search-input').value.trim().toLowerCase();
+  if (s) data = data.filter(t => (t.desc||'').toLowerCase().includes(s) || (t.category||'').toLowerCase().includes(s));
+  return data.sort((a,b) => new Date(b.date) - new Date(a.date));
+}
+
+function renderTxList() {
+  const container = document.getElementById('tx-list-container');
+  const data = getFiltered();
+  let inc=0, exp=0;
+  transactions.forEach(t => { if(t.type==='income') inc+=t.amount; else exp+=t.amount; });
+  document.getElementById('total-income').textContent = fmt(inc);
+  document.getElementById('total-expense').textContent = fmt(exp);
+  document.getElementById('balance').textContent = fmt(inc-exp);
+
+  if (!data.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>কোনো লেনদেন নেই<br>নিচের + বাটন দিয়ে যোগ করুন</p></div>`;
+    return;
+  }
+
+  const groups = {};
+  data.forEach(t => { if(!groups[t.date]) groups[t.date]=[]; groups[t.date].push(t); });
+  let html = '';
+
+  Object.keys(groups).sort((a,b)=>b.localeCompare(a)).forEach(date => {
+    const items = groups[date];
+    const dayExp = items.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+    const dayInc = items.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+    const d = new Date(date);
+    const label = d.toLocaleDateString('bn-BD', {weekday:'short', day:'numeric', month:'short'});
+
+    html += `<div class="date-group">
+      <div class="date-label">${label}</div>`;
+    items.forEach(tx => {
+      const icon = tx.type==='income' ? '💰' : getCatIcon(tx.category);
+      html += `<div class="tx-card" onclick="editTxOpen('${tx.id}')">
+        <div class="tx-icon ${tx.type}">${icon}</div>
+        <div class="tx-info">
+          <div class="tx-desc">${tx.desc}${tx.image?'  📎':''}</div>
+          <div class="tx-cat">${tx.category}${tx.note?' · '+tx.note:''}</div>
+        </div>
+        <div class="tx-amount ${tx.type}">${tx.type==='income'?'+':'-'}${fmt(tx.amount)}</div>
+        <div class="tx-delete" onclick="event.stopPropagation();deleteTx('${tx.id}')">🗑</div>
+      </div>`;
+    });
+    html += `<div class="date-summary">`;
+    if(dayInc) html += `<span style="color:var(--income)">+${fmt(dayInc)}</span>`;
+    if(dayExp) html += `<span style="color:var(--expense)">-${fmt(dayExp)}</span>`;
+    html += `</div></div>`;
+  });
+  container.innerHTML = html;
+}
+
+function getCatIcon(cat) {
+  const icons = {'খাবার':'🍽','পরিবহন':'🚌','বাসা ভাড়া':'🏠','বেতন':'💼','চিকিৎসা':'💊','শিক্ষা':'📚','বিনোদন':'🎮','অন্যান্য':'📦'};
+  return icons[cat] || '💸';
+}
+
+function deleteTx(id) {
+  if (!confirm('মুছবেন?')) return;
+  transactions = transactions.filter(t => t.id !== id);
+  saveTxData(); renderTxList();
+}
+
+document.getElementById('month-filter').onchange = renderTxList;
+document.getElementById('search-input').oninput = renderTxList;
+document.getElementById('month-reset').onclick = () => { document.getElementById('month-filter').value=''; renderTxList(); };
+
+// ========================= TX MODAL =========================
+function openTxModal(tx=null) {
+  editingTxId = tx?.id || null;
+  currentType = tx?.type || 'expense';
+  currentImageData = tx?.image || null;
+  document.getElementById('tx-modal-title').textContent = tx ? 'লেনদেন সম্পাদনা' : 'নতুন লেনদেন';
+  document.getElementById('tx-date').value = tx?.date || new Date().toISOString().split('T')[0];
+  document.getElementById('tx-desc').value = tx?.desc || '';
+  document.getElementById('tx-amount').value = tx?.amount || '';
+  document.getElementById('tx-note').value = tx?.note || '';
+  document.getElementById('tx-image').value = '';
+  document.getElementById('image-preview').innerHTML = currentImageData ? `<img src="${currentImageData}" style="max-height:60px; border-radius:8px;">` : '';
+  updateTypeButtons();
+  populateCats();
+  if (tx) setTimeout(() => document.getElementById('tx-category').value = tx.category, 50);
+  document.getElementById('modal-tx').classList.add('open');
+  setTimeout(() => document.getElementById('tx-amount').focus(), 300);
+}
+
+function editTxOpen(id) {
+  const tx = transactions.find(t => t.id === id);
+  if (tx) openTxModal(tx);
+}
+
+function updateTypeButtons() {
+  const exp = document.getElementById('type-expense');
+  const inc = document.getElementById('type-income');
+  exp.classList.toggle('active', currentType==='expense');
+  inc.classList.toggle('active', currentType==='income');
+}
+
+document.getElementById('type-expense').onclick = () => { currentType='expense'; updateTypeButtons(); };
+document.getElementById('type-income').onclick = () => { currentType='income'; updateTypeButtons(); };
+
+function populateCats() {
+  const sel = document.getElementById('tx-category');
+  sel.innerHTML = getAllCats().map(c => `<option>${c}</option>`).join('');
+}
+
+function addCustomCat() {
+  const n = prompt('নতুন ক্যাটাগরি:');
+  if (n?.trim() && !getAllCats().includes(n.trim())) {
+    customCats.push(n.trim()); saveData(KEYS.cats, customCats); populateCats();
+  }
+}
+
+async function saveTx() {
+  const date = document.getElementById('tx-date').value;
+  const desc = document.getElementById('tx-desc').value.trim();
+  const amount = parseFloat(document.getElementById('tx-amount').value);
+  const category = document.getElementById('tx-category').value;
+  const note = document.getElementById('tx-note').value.trim();
+  if (!date || !desc || isNaN(amount) || amount <= 0) { alert('তারিখ, বিবরণ ও পরিমাণ দিন'); return; }
+
+  const fileInput = document.getElementById('tx-image');
+  if (fileInput.files.length > 0) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      finalizeTx(date,desc,amount,category,note,e.target.result);
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+  } else {
+    finalizeTx(date,desc,amount,category,note,currentImageData);
+  }
+}
+
+function finalizeTx(date,desc,amount,category,note,image) {
+  if (editingTxId) {
+    const idx = transactions.findIndex(t => t.id===editingTxId);
+    if (idx !== -1) transactions[idx] = {...transactions[idx], date,desc,amount,type:currentType,category,note,image};
+  } else {
+    transactions.push({id:genId(),date,desc,amount,type:currentType,category,note,image});
+  }
+  saveTxData();
+  document.getElementById('modal-tx').classList.remove('open');
+  renderTxList();
+}
+
+document.getElementById('nav-add-btn').onclick = () => openTxModal();
+document.getElementById('btn-cancel-tx').onclick = () => document.getElementById('modal-tx').classList.remove('open');
+document.getElementById('btn-save-tx').onclick = saveTx;
+document.getElementById('modal-tx').onclick = function(e) { if(e.target===this) this.classList.remove('open'); };
+
+// ========================= EXTRA =========================
+function renderExtra() {
+  const c = document.getElementById('extra-list');
+  let total=0;
+  if (!extraEntries.length) { c.innerHTML='<div class="empty-state" style="padding:24px;"><p>কোনো এন্ট্রি নেই</p></div>'; }
+  else {
+    c.innerHTML = extraEntries.map(e => {
+      total += e.amount;
+      return `<div class="list-item">
+        <div class="list-item-info"><div class="list-item-main">${e.date}</div></div>
+        <div class="list-item-amount">${fmt(e.amount)}</div>
+        <div class="list-item-actions">
+          <div class="small-btn" onclick="editExtra('${e.id}')">✎</div>
+          <div class="small-btn" onclick="deleteExtra('${e.id}')">🗑</div>
+        </div>
+      </div>`;
+    }).join('');
+    total = extraEntries.reduce((s,e)=>s+e.amount,0);
+  }
+  document.getElementById('extra-total').textContent = fmt(total);
+}
+window.editExtra = function(id) {
+  const e = extraEntries.find(x=>x.id===id);
+  if(e){document.getElementById('extra-date').value=e.date;document.getElementById('extra-amount').value=e.amount;editingExtraId=id;}
+};
+window.deleteExtra = function(id) {
+  if(!confirm('মুছবেন?'))return;
+  extraEntries=extraEntries.filter(x=>x.id!==id);saveData(KEYS.extra,extraEntries);renderExtra();
+};
+document.getElementById('btn-add-extra').onclick = () => {
+  const d=document.getElementById('extra-date').value, a=parseFloat(document.getElementById('extra-amount').value);
+  if(!d||isNaN(a)||a<=0){alert('তারিখ ও টাকা দিন');return;}
+  if(editingExtraId){const i=extraEntries.findIndex(e=>e.id===editingExtraId);if(i!==-1)extraEntries[i]={id:editingExtraId,date:d,amount:a};editingExtraId=null;}
+  else extraEntries.push({id:genId(),date:d,amount:a});
+  saveData(KEYS.extra,extraEntries);document.getElementById('extra-amount').value='';renderExtra();
+};
+
+// ========================= DEBT =========================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = function() {
+    document.querySelectorAll('.tab,.tab-content').forEach(el=>el.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('tab-'+this.dataset.tab).classList.add('active');
+  };
+});
+
+function renderDebt(tab) {
+  const entries=debtData[tab]||[];
+  const c=document.getElementById(`${tab}-list`);
+  if(!entries.length){c.innerHTML='<div class="empty-state" style="padding:20px;"><p>কোনো এন্ট্রি নেই</p></div>';}
+  else {
+    c.innerHTML=entries.map(e=>`<div class="list-item">
+      <div class="list-item-info">
+        <div class="list-item-main">${e.name}</div>
+        <div class="list-item-sub">${e.date?new Date(e.date).toLocaleString('bn-BD'):''}</div>
+      </div>
+      <div class="list-item-amount">${fmt(e.amount)}</div>
+      <div class="list-item-actions">
+        <div class="small-btn" onclick="editDebt('${tab}','${e.id}')">✎</div>
+        <div class="small-btn" onclick="deleteDebt('${tab}','${e.id}')">🗑</div>
+      </div>
+    </div>`).join('');
+  }
+  const total=entries.reduce((s,e)=>s+e.amount,0);
+  document.getElementById(`${tab}-total`).textContent=fmt(total);
+}
+window.editDebt=function(tab,id){const e=debtData[tab].find(x=>x.id===id);if(e){document.getElementById(`${tab}-name`).value=e.name;document.getElementById(`${tab}-amount`).value=e.amount;document.getElementById(`${tab}-date`).value=e.date||'';editingDebtId=id;}};
+window.deleteDebt=function(tab,id){if(!confirm('মুছবেন?'))return;debtData[tab]=debtData[tab].filter(x=>x.id!==id);saveData(KEYS.debt,debtData);renderDebt(tab);};
+function addDebt(tab) {
+  const n=document.getElementById(`${tab}-name`).value.trim(), a=parseFloat(document.getElementById(`${tab}-amount`).value), d=document.getElementById(`${tab}-date`).value;
+  if(!n||isNaN(a)||a<=0){alert('নাম ও টাকা দিন');return;}
+  if(!debtData[tab])debtData[tab]=[];
+  if(editingDebtId){const i=debtData[tab].findIndex(e=>e.id===editingDebtId);if(i!==-1)debtData[tab][i]={id:editingDebtId,name:n,amount:a,date:d};editingDebtId=null;}
+  else debtData[tab].push({id:genId(),name:n,amount:a,date:d});
+  saveData(KEYS.debt,debtData);document.getElementById(`${tab}-name`).value='';document.getElementById(`${tab}-amount`).value='';renderDebt(tab);
+}
+document.getElementById('btn-add-debt').onclick=()=>addDebt('debt');
+document.getElementById('btn-add-credit').onclick=()=>addDebt('credit');
+
+// ========================= DRAFT =========================
+function renderDraft() {
+  const c=document.getElementById('draft-list');
+  if(!draftEntries.length){c.innerHTML='<div class="empty-state" style="padding:20px;"><p>কোনো আইটেম নেই</p></div>';}
+  else {
+    c.innerHTML=draftEntries.map(e=>`<div class="list-item">
+      <div class="list-item-info"><div class="list-item-main">${e.item}</div></div>
+      <div class="list-item-amount">${fmt(e.amount)}</div>
+      <div class="list-item-actions">
+        <div class="small-btn" onclick="editDraft('${e.id}')">✎</div>
+        <div class="small-btn" onclick="deleteDraft('${e.id}')">🗑</div>
+      </div>
+    </div>`).join('');
+  }
+  document.getElementById('draft-total').textContent=fmt(draftEntries.reduce((s,e)=>s+e.amount,0));
+}
+window.editDraft=function(id){const e=draftEntries.find(x=>x.id===id);if(e){document.getElementById('draft-item').value=e.item;document.getElementById('draft-amount').value=e.amount;editingDraftId=id;}};
+window.deleteDraft=function(id){if(!confirm('মুছবেন?'))return;draftEntries=draftEntries.filter(x=>x.id!==id);saveData(KEYS.draft,draftEntries);renderDraft();};
+document.getElementById('btn-add-draft').onclick=()=>{
+  const item=document.getElementById('draft-item').value.trim(),amt=parseFloat(document.getElementById('draft-amount').value);
+  if(!item||isNaN(amt)||amt<=0){alert('আইটেম ও টাকা দিন');return;}
+  if(editingDraftId){const i=draftEntries.findIndex(e=>e.id===editingDraftId);if(i!==-1)draftEntries[i]={id:editingDraftId,item,amount:amt};editingDraftId=null;}
+  else draftEntries.push({id:genId(),item,amount:amt});
+  saveData(KEYS.draft,draftEntries);document.getElementById('draft-item').value='';document.getElementById('draft-amount').value='';renderDraft();
+};
+
+// ========================= REMINDERS =========================
+function renderReminderList() {
+  const active=reminders.filter(r=>!r.done);
+  const container=document.querySelector('#page-reminder');
+  let listEl=document.getElementById('reminder-list');
+  if(!listEl){listEl=document.createElement('div');listEl.id='reminder-list';container.appendChild(listEl);}
+  if(!active.length){listEl.innerHTML='<div class="empty-state" style="padding:20px;"><p>কোনো রিমাইন্ডার নেই</p></div>';return;}
+  listEl.innerHTML=active.map(r=>`<div class="list-item">
+    <div class="list-item-info">
+      <div class="list-item-main">${r.subject}</div>
+      <div class="list-item-sub">⏰ ${new Date(r.datetime).toLocaleString('bn-BD')}</div>
+    </div>
+    <div class="list-item-actions">
+      <div class="small-btn" onclick="deleteReminder('${r.id}')">🗑</div>
+    </div>
+  </div>`).join('');
+}
+window.deleteReminder=function(id){reminders=reminders.filter(r=>r.id!==id);saveData(KEYS.reminders,reminders);renderReminderList();};
+
+document.getElementById('btn-add-reminder').onclick=()=>{
+  const sub=document.getElementById('reminder-subject').value.trim(), dt=document.getElementById('reminder-datetime').value;
+  if(!sub||!dt){alert('সাবজেক্ট ও সময় দিন');return;}
+  reminders.push({id:genId(),subject:sub,datetime:dt,triggered:false,stopped:false,done:false,stoppedAt:null});
+  saveData(KEYS.reminders,reminders);
+  document.getElementById('reminder-subject').value='';
+  document.getElementById('reminder-datetime').value='';
+  renderReminderList();
+  alert('রিমাইন্ডার সেট হয়েছে ✓');
+};
+
+async function requestWakeLock() {
+  if('wakeLock' in navigator){try{wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
+}
+function releaseWakeLock(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;}}
+
+function triggerReminder(rem) {
+  rem.triggered=true; saveData(KEYS.reminders,reminders);
+  document.getElementById('toast-msg').textContent=rem.subject;
+  document.getElementById('reminder-toast').dataset.id=rem.id;
+  document.getElementById('reminder-toast').classList.add('show');
+  requestWakeLock();
+  if(Notification.permission==='granted'){
+    new Notification('⏰ রিমাইন্ডার!',{body:rem.subject,requireInteraction:true});
+  }
+  if(navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
+  function speak(){
+    if('speechSynthesis' in window){
+      window.speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(rem.subject);
+      u.lang='bn-BD'; u.rate=0.8; u.volume=1;
+      setTimeout(()=>window.speechSynthesis.speak(u),100);
+    }
+  }
+  speak();
+  if(speechInterval) clearInterval(speechInterval);
+  speechInterval=setInterval(speak,10000);
+}
+
+function checkReminders() {
+  const now=new Date(); let updated=false;
+  reminders.forEach(rem=>{
+    if(rem.done) return;
+    const t=new Date(rem.datetime);
+    if(t<=now && !rem.triggered && !rem.stopped){triggerReminder(rem);updated=true;}
+    if(rem.stopped && !rem.done){
+      const st=new Date(rem.stoppedAt);
+      if(now-st>=300000){rem.stopped=false;rem.triggered=false;updated=true;}
+    }
+  });
+  if(updated) saveData(KEYS.reminders,reminders);
+}
+
+document.getElementById('toast-stop').onclick=()=>{
+  const id=document.getElementById('reminder-toast').dataset.id;
+  const rem=reminders.find(r=>r.id===id);
+  if(rem){rem.stopped=true;rem.stoppedAt=new Date().toISOString();rem.triggered=false;saveData(KEYS.reminders,reminders);}
+  if(speechInterval){clearInterval(speechInterval);speechInterval=null;window.speechSynthesis.cancel();}
+  document.getElementById('reminder-toast').classList.remove('show');
+  releaseWakeLock();
+};
+document.getElementById('toast-done').onclick=()=>{
+  const id=document.getElementById('reminder-toast').dataset.id;
+  const rem=reminders.find(r=>r.id===id);
+  if(rem){rem.done=true;saveData(KEYS.reminders,reminders);}
+  if(speechInterval){clearInterval(speechInterval);speechInterval=null;window.speechSynthesis.cancel();}
+  document.getElementById('reminder-toast').classList.remove('show');
+  releaseWakeLock();
+};
+
+setInterval(checkReminders,10000);
+Notification.requestPermission();
+
+// ========================= BUDGET =========================
+// (Budget nav placeholder - can be expanded)
+document.getElementById('btn-budget-nav').onclick=()=>{
+  alert('বাজেট ফিচার: ক্যাটাগরি নির্বাচন করুন এবং মাসিক/সাপ্তাহিক লিমিট সেট করুন।\n\n(এই ভার্সনে বেসিক ভিউ — আপগ্রেড আসছে)');
+};
+
+// ========================= CSV / BACKUP =========================
+document.getElementById('btn-export-csv').onclick=()=>{
+  if(!transactions.length){alert('ডেটা নেই');return;}
+  let csv='\uFEFFতারিখ,বিবরণ,ক্যাটাগরি,ধরন,পরিমাণ,নোট\n';
+  transactions.forEach(t=>csv+=[t.date,`"${t.desc}"`,t.category,t.type==='income'?'আয়':'ব্যয়',t.amount,`"${t.note||''}"`].join(',')+'\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`${currentLedger}_${new Date().toISOString().split('T')[0]}.csv`;a.click();
+};
+document.getElementById('btn-backup').onclick=()=>{
+  const data={ledgers,currentLedger,allTx,budgets,extraEntries,customCats,debtData,draftEntries,reminders};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=`হিসাব_খাতা_${new Date().toISOString().split('T')[0]}.json`;a.click();
+};
+document.getElementById('btn-restore-trigger').onclick=()=>document.getElementById('backup-file').click();
+document.getElementById('backup-file').onchange=function(e){
+  if(!e.target.files[0]) return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try {
+      const data=JSON.parse(ev.target.result);
+      if(data.ledgers && data.currentLedger){
+        ledgers=data.ledgers;currentLedger=data.currentLedger;allTx=data.allTx||{};
+        transactions=allTx[currentLedger]||[];
+        budgets=data.budgets||{};extraEntries=data.extraEntries||[];
+        customCats=data.customCats||[];debtData=data.debtData||{debt:[],credit:[]};
+        draftEntries=data.draftEntries||[];reminders=data.reminders||[];
+        saveData(KEYS.ledgers,ledgers);saveData(KEYS.current,currentLedger);
+        ledgers.forEach(l=>localStorage.setItem(KEYS.tx+l,JSON.stringify(allTx[l]||[])));
+        saveData(KEYS.budgets,budgets);saveData(KEYS.extra,extraEntries);
+        saveData(KEYS.cats,customCats);saveData(KEYS.debt,debtData);
+        saveData(KEYS.draft,draftEntries);saveData(KEYS.reminders,reminders);
+        document.getElementById('header-ledger-name').textContent=currentLedger;
+        renderTxList();alert('ব্যাকআপ পুনরুদ্ধার সফল ✓');
+      } else alert('অসম্পূর্ণ ব্যাকআপ');
+    } catch{ alert('ভুল ফাইল'); }
+  };
+  reader.readAsText(e.target.files[0]);
+};
+document.getElementById('btn-clear-all').onclick=()=>{
+  if(!transactions.length){alert('কোনো ডেটা নেই');return;}
+  if(confirm(`"${currentLedger}" খাতার সব লেনদেন মুছবেন?`)){
+    transactions=[];saveTxData();renderTxList();
+  }
+};
+
+// ========================= INIT =========================
+renderTxList();
+console.log('✅ হিসাব খাতা PWA লোড');
+</script>
+</body>
+</html>
